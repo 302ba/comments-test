@@ -51,6 +51,24 @@ abstract class BaseController extends Controller
         // Do Not Edit This Line
         parent::initController($request, $response, $logger);
 
+        $db = \Config\Database::connect();
+        
+        // 1. Check if the 'comments' table exists
+        if (!$db->tableExists('comments')) {
+            try {
+                // Run migrations
+                \Config\Services::migrations()->latest();
+                // Run Seeder (only if the table is empty to prevent duplicates)
+                if ($db->table('comments')->countAllResults() === 0) {
+                    $seeder = \Config\Database::seeder();
+                    $seeder->call('CommentSeeder'); // Name of your file in app/Database/Seeds/
+                }
+            } catch (\Throwable $e) {
+                // Handle or log migration errors
+                log_message('error', 'Migration failed: ' . $e->getMessage());
+            }
+        }
+
         // Preload any models, libraries, etc, here.
 
         // E.g.: $this->session = \Config\Services::session();
